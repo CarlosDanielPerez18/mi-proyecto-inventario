@@ -1,0 +1,122 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Sucursal {
+  id        Int      @id @default(autoincrement())
+  nombre    String   @unique
+  equipos   Equipo[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TipoEquipo {
+  id        Int      @id @default(autoincrement())
+  nombre    String   @unique // Laptop, Monitor, Celular
+  equipos   Equipo[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Equipo {
+  id                Int                  @id @default(autoincrement())
+  numeroSerie       String               @unique
+  marca             String
+  modelo            String
+  tipoEquipoId      Int
+  tipoEquipo        TipoEquipo           @relation(fields: [tipoEquipoId], references: [id])
+  sucursalId        Int
+  sucursal          Sucursal             @relation(fields: [sucursalId], references: [id])
+  personaAsignada   String?
+  fechaAsignacion   DateTime?
+  asignado          Boolean              @default(false)
+  responsivaPdfUrl  String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  especificaciones  Especificacion?
+  historial         HistorialAsignacion[]
+  modificaciones    Modificacion[]
+  cargador          Cargador?
+  mantenimientos    Mantenimiento[]
+
+  @@index([numeroSerie])
+  @@index([tipoEquipoId])
+  @@index([sucursalId])
+}
+
+model Especificacion {
+  id               Int     @id @default(autoincrement())
+  equipoId         Int     @unique
+  equipo           Equipo  @relation(fields: [equipoId], references: [id], onDelete: Cascade)
+  procesador       String?
+  ram              String?
+  almacenamiento   String?
+  resolucion       String?
+  sistemaOperativo String?
+  otros            String?
+}
+
+model HistorialAsignacion {
+  id               Int      @id @default(autoincrement())
+  equipoId         Int
+  equipo           Equipo   @relation(fields: [equipoId], references: [id], onDelete: Cascade)
+  persona          String
+  fechaAsignacion  DateTime
+  fechaDevolucion  String   // "Actual" o fecha
+  motivo           String
+  createdAt        DateTime @default(now())
+
+  @@index([equipoId])
+}
+
+model Modificacion {
+  id                 Int      @id @default(autoincrement())
+  equipoId           Int
+  equipo             Equipo   @relation(fields: [equipoId], references: [id], onDelete: Cascade)
+  fechaCambio        DateTime
+  descripcionCambio  String   // "Disco Duro" o "RAM"
+  numeroSerie        String
+  createdAt          DateTime @default(now())
+
+  @@index([equipoId])
+}
+
+model Cargador {
+  id               Int      @id @default(autoincrement())
+  equipoId         Int      @unique
+  equipo           Equipo   @relation(fields: [equipoId], references: [id], onDelete: Cascade)
+  marca            String
+  numeroSerie      String   @unique
+  esOriginal       Boolean  @default(true)
+  fechaAsignacion  DateTime
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Mantenimiento {
+  id              Int      @id @default(autoincrement())
+  equipoId        Int
+  equipo          Equipo   @relation(fields: [equipoId], references: [id], onDelete: Cascade)
+  semestre        String   // "2024-1", "2024-2", etc
+  realizado       Boolean  @default(false)
+  motivo          String?  // Motivo si no se realizó
+  pdfUrl          String?  // URL del PDF de mantenimiento
+  fechaRealizado  DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([equipoId, semestre])
+  @@index([equipoId])
+  @@index([semestre])
+}
